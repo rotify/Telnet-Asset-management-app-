@@ -12,14 +12,26 @@ export async function GET(request: Request) {
     );
   }
 
-  const upstream = await fetch(`${API_BASE_URL}/documents/`, {
-    headers: { Authorization: authHeader, Accept: "application/json" },
-    cache: "no-store",
-  });
+  try {
+    const upstream = await fetch(`${API_BASE_URL}/documents/`, {
+      headers: { Authorization: authHeader, Accept: "application/json" },
+      cache: "no-store",
+    });
 
-  const data = await upstream.json().catch(() => []);
-
-  return NextResponse.json(data, { status: upstream.status });
+    const data = await upstream.json().catch(() => null);
+    if (data === null) {
+      return NextResponse.json(
+        { message: `The documents service answered with an error (${upstream.status}).` },
+        { status: upstream.status >= 400 ? upstream.status : 502 }
+      );
+    }
+    return NextResponse.json(data, { status: upstream.status });
+  } catch {
+    return NextResponse.json(
+      { message: "Couldn't reach the documents service. Check API_BASE_URL." },
+      { status: 502 }
+    );
+  }
 }
 
 
