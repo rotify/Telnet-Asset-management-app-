@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { login, storeSession, postLoginRedirectPath } from "@/lib/auth";
+import { login, storeSession, storeRole, postLoginRedirectPath } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/api";
 import type { LoginFormErrors } from "@/types/auth";
 
 export function LoginForm() {
@@ -32,7 +33,14 @@ export function LoginForm() {
     try {
       const { token } = await login({ username, password });
       storeSession(token, username, rememberMe);
-      router.push(postLoginRedirectPath(username));
+      let role: string | null = null;
+      try {
+        role = (await getCurrentUser()).role ?? null;
+        storeRole(role);
+      } catch {
+        // fall back to the username check
+      }
+      router.push(postLoginRedirectPath(username, role));
       router.refresh();
     } catch (err) {
       setErrors({

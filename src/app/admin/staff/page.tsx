@@ -103,7 +103,7 @@ const ROLE_CARDS = [
 
 // Which system users belong under each role card.
 const ROLE_MATCH: Record<string, (u: AdminUser) => boolean> = {
-  "Super Admin": (u) => u.is_superuser,
+  "Super Admin": (u) => u.is_superuser || u.role === "admin",
   "Equipment Manager": (u) => u.role === "equipment_manager",
   "Vehicle Manager": (u) => u.role === "vehicle_manager",
   "Document Manager": (u) => u.role === "document_manager",

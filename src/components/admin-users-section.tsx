@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { ThreeDotMenu, MenuItem } from "@/components/three-dot-menu";
 import { StatusDot, type StatusTone } from "@/components/status-dot";
+import { getStoredUsername } from "@/lib/auth";
 import type { AdminRole, AdminUser } from "@/types/admin";
 import type { Staff } from "@/types/staff";
 
@@ -234,8 +235,15 @@ export function AdminUsersSection({ search }: { search: string }) {
   }
 
   function renderActions(u: AdminUser) {
-    if (u.is_superuser) {
-      return <span className="text-xs text-slate-400">—</span>;
+    const me = (getStoredUsername() ?? "").trim().toLowerCase();
+    if (u.username.trim().toLowerCase() === me) {
+      return <span className="text-xs text-slate-400">You</span>;
+    }
+    const activeAdmins = users.filter((x) => x.role === "admin" && x.is_active);
+    const isLastAdmin =
+      u.role === "admin" && u.is_active && activeAdmins.length <= 1;
+    if (isLastAdmin) {
+      return <span className="text-xs text-slate-400">Last admin</span>;
     }
     return (
       <ThreeDotMenu>
@@ -259,6 +267,13 @@ export function AdminUsersSection({ search }: { search: string }) {
                   key={r.value}
                   onClick={() => {
                     close();
+                    if (
+                      r.value === "admin" &&
+                      !window.confirm(
+                        `Make ${fullName(u)} a Super Admin? They will get full access to everything.`
+                      )
+                    )
+                      return;
                     applyUpdate(u, { role: r.value });
                   }}
                 >

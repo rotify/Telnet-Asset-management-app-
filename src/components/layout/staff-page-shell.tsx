@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getStoredToken, getStoredUsername, isSuperAdmin } from "@/lib/auth";
+import { getStoredToken, getStoredUsername, isSuperAdmin, storeRole } from "@/lib/auth";
 import { AdminSidebar, type NavItem } from "@/components/layout/admin-sidebar";
 import { getPendingApprovals } from "@/lib/api";
 import { fetchRole, isManagerRole } from "@/lib/manager";
@@ -57,7 +57,10 @@ export function StaffPageShell({
     }
     // Managers have their own area.
     fetchRole().then((role) => {
-      if (isManagerRole(role)) router.replace("/manager");
+      if (role === "admin") {
+        storeRole(role);
+        router.replace("/admin/dashboard");
+      } else if (isManagerRole(role)) router.replace("/manager");
       else {
         setReady(true);
         // Only people who are someone's supervisor / reporting manager get
