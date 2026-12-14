@@ -115,13 +115,35 @@ function Card({
 
 // Admin-only queues: assets with a maintenance due date, and emergency
 // requests submitted by staff / drivers.
-export function MaintenanceQueues() {
+export function MaintenanceQueues({
+  statusFilter = "All",
+  search = "",
+}: {
+  statusFilter?: string;
+  search?: string;
+}) {
   const [due, setDue] = useState<MaintenanceDueItem[] | null>(null);
   const [dueError, setDueError] = useState<string | null>(null);
   const [requests, setRequests] = useState<MaintenanceRequest[] | null>(null);
   const [reqError, setReqError] = useState<string | null>(null);
 
   const [derived, setDerived] = useState(false);
+
+  function statusLabel(d: MaintenanceDueItem): string {
+    const s = pick(d, ["status", "due_status", "maintenance_status"]).toLowerCase();
+    if (s === "overdue") return "Overdue";
+    if (s === "due_soon" || s === "upcoming") return "Due Soon";
+    if (s === "ok") return "Scheduled";
+    return pick(d, ["maintenance_due_date", "due_date"]) ? "Scheduled" : "No due date";
+  }
+  const q = search.trim().toLowerCase();
+  const visibleDue = (due ?? []).filter((d) => {
+    const name = pick(d, ["name", "asset_name", "license_plate", "asset"]).toLowerCase();
+    return (
+      (statusFilter === "All" || statusLabel(d) === statusFilter) &&
+      (!q || name.includes(q))
+    );
+  });
 
   useEffect(() => {
     getMaintenanceDue()
@@ -155,7 +177,7 @@ export function MaintenanceQueues() {
 
   return (
     <>
-      <Card title="Maintenance Due" count={due?.length}>
+      <Card title="Maintenance Due" count={due ? visibleDue.length : undefined}>
         {dueError ? (
           <p className="mt-4 text-sm text-red-600">{dueError}</p>
         ) : due === null ? (
@@ -163,6 +185,10 @@ export function MaintenanceQueues() {
         ) : due.length === 0 ? (
           <p className="mt-4 text-sm text-slate-400">
             No assets have maintenance coming up.
+          </p>
+        ) : visibleDue.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-400">
+            No items match this filter.
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-slate-100">
@@ -172,7 +198,7 @@ export function MaintenanceQueues() {
                 and overdue).
               </li>
             )}
-            {due.map((d, i) => {
+            {visibleDue.map((d, i) => {
               const status = pick(d, ["status", "due_status", "maintenance_status"]);
               return (
                 <li

@@ -125,8 +125,7 @@ export default function MaintenancePage() {
   >("All");
 
   const [showAddForm, setShowAddForm] = useState(false);
-  // Table is the default; mobile always shows cards regardless (see the
-  // render blocks below) — the toggle only takes effect at md and up.
+  
   const [viewMode, setViewMode] = useState<"table" | "card">("table");
   const [newRecord, setNewRecord] = useState(EMPTY_NEW_RECORD);
   const [addError, setAddError] = useState<string | null>(null);
@@ -454,23 +453,6 @@ export default function MaintenancePage() {
             </div>
           )}
 
-          <MaintenanceQueues />
-
-          <WorkOrdersPanel />
-
-          {error && (
-            <div className="mt-6 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              <span>{error}</span>
-              <button
-                type="button"
-                onClick={loadData}
-                className="font-semibold underline"
-              >
-                Retry
-              </button>
-            </div>
-          )}
-
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <select
               value={statusFilter}
@@ -506,18 +488,31 @@ export default function MaintenancePage() {
             )}
           </div>
 
+          <MaintenanceQueues statusFilter={statusFilter} search={search} />
+
+          <WorkOrdersPanel />
+
+          {error && (
+            <div className="mt-6 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={loadData}
+                className="font-semibold underline"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
           {isLoading && !error && (
             <p className="mt-6 text-sm text-slate-500">
               Loading maintenance records…
             </p>
           )}
 
-          {!isLoading && !error && filtered.length === 0 && (
-            <p className="mt-6 rounded-xl bg-white p-6 text-center text-sm text-slate-400 shadow-[0_1px_2px_rgba(16,24,64,0.06)]">
-              No maintenance records match your search.
-            </p>
-          )}
-
+        
+          
           {!isLoading && !error && filtered.length > 0 && (
             <div
               className={`mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 ${
