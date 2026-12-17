@@ -47,13 +47,12 @@ export function HrPageShell({
       router.replace("/login");
       return;
     }
-    if (ctx.loading || isHrRole(ctx.role)) return;
-    if (ctx.role === "admin") router.replace("/admin/dashboard");
-    else if (isManagerRole(ctx.role)) router.replace("/manager");
+    if (ctx.loading || isHrRole(ctx.role) || ctx.role === "admin") return;
+    if (isManagerRole(ctx.role)) router.replace("/manager");
     else router.replace("/dashboard");
   }, [ctx.loading, ctx.role, router]);
 
-  if (ctx.loading || !isHrRole(ctx.role)) return null;
+  if (ctx.loading || !(isHrRole(ctx.role) || ctx.role === "admin")) return null;
 
   return (
     <div className="flex min-h-[calc(100vh-0px)] bg-[#EFF1F6]">
