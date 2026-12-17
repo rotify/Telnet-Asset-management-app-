@@ -1,30 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  assignDriverRequest,
-  getDriverRequests,
-  getStaff,
-} from "@/lib/api";
+import { getDriverRequests } from "@/lib/api";
+import { AssignDriverDialog } from "@/components/assign-driver-dialog";
 import { requestWindow } from "@/lib/driver-requests";
-import type { Staff } from "@/types/staff";
 import type { DriverRequest } from "@/types/workflow";
 
-const field =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-telnet-primary focus:outline-none";
-
-// Approved driver requests waiting for the vehicle manager to assign a
-// driver (dispatch).
 export function DispatchQueue() {
   const [requests, setRequests] = useState<DriverRequest[]>([]);
-  const [staff, setStaff] = useState<Staff[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState<DriverRequest | null>(null);
-  const [driver, setDriver] = useState("");
-  const [notes, setNotes] = useState("");
-  const [dialogError, setDialogError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     getDriverRequests()
@@ -32,37 +18,6 @@ export function DispatchQueue() {
       .catch((err) => setError(err instanceof Error ? err.message : "Couldn't load requests."))
       .finally(() => setLoading(false));
   }, []);
-
-  async function open(r: DriverRequest) {
-    setActive(r);
-    setDriver("");
-    setNotes("");
-    setDialogError(null);
-    const s = await getStaff().catch(() => [] as Staff[]);
-    setStaff(s.filter((x) => x.is_active));
-  }
-
-  async function confirm() {
-    if (!active) return;
-    if (!driver) {
-      setDialogError("Choose a driver.");
-      return;
-    }
-    setSaving(true);
-    setDialogError(null);
-    try {
-      await assignDriverRequest(active.id, {
-        assigned_driver: Number(driver),
-        notes: notes.trim() || undefined,
-      });
-      setRequests((prev) => prev.filter((r) => r.id !== active.id));
-      setActive(null);
-    } catch (err) {
-      setDialogError(err instanceof Error ? err.message : "Couldn't assign.");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   return (
     <>
@@ -90,7 +45,7 @@ export function DispatchQueue() {
               </div>
               <button
                 type="button"
-                onClick={() => open(r)}
+                onClick={() => setActive(r)}
                 className="rounded-lg bg-[#0F172A] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#1e293b]"
               >
                 Assign driver
@@ -101,58 +56,14 @@ export function DispatchQueue() {
       </div>
 
       {active && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-[#121B3B]">Assign driver</h3>
-            <p className="mt-1 text-sm text-slate-500">
-              {active.requested_by_name}: {requestWindow(active)}
-            </p>
-            <div className="mt-4 space-y-3">
-              {staff.length > 0 ? (
-                <select value={driver} onChange={(e) => setDriver(e.target.value)} className={field}>
-                  <option value="">Select a driver</option>
-                  {staff.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.first_name} {s.last_name} ({s.staff_id})
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  type="number"
-                  value={driver}
-                  onChange={(e) => setDriver(e.target.value)}
-                  placeholder="Driver's staff record ID"
-                  className={field}
-                />
-              )}
-              <input
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Notes (optional)"
-                className={field}
-              />
-            </div>
-            {dialogError && <p className="mt-3 text-sm text-red-600">{dialogError}</p>}
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setActive(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirm}
-                disabled={saving}
-                className="rounded-lg bg-telnet-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                {saving ? "Assigning…" : "Assign"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <AssignDriverDialog
+          request={active}
+          onClose={() => setActive(null)}
+          onAssigned={() => {
+            setRequests((prev) => prev.filter((r) => r.id !== active.id));
+            setActive(null);
+          }}
+        />
       )}
     </>
   );

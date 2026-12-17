@@ -29,3 +29,29 @@ export function useDriverUserIds(enabled = true): Set<number> | null {
 
   return ids;
 }
+
+// Like useDriverUserIds, but also says when the user list couldn't be read
+// (some roles can't), so callers can tell "no drivers" from "unknown".
+export function useDriverRoster(enabled = true): {
+  ids: Set<number> | null;
+  unavailable: boolean;
+} {
+  const [state, setState] = useState<{ ids: Set<number> | null; unavailable: boolean }>({
+    ids: null,
+    unavailable: false,
+  });
+
+  useEffect(() => {
+    if (!enabled) return;
+    getAdminUsers(200)
+      .then((page) =>
+        setState({
+          ids: new Set(page.results.filter((u) => u.role === "driver").map((u) => u.id)),
+          unavailable: false,
+        })
+      )
+      .catch(() => setState({ ids: null, unavailable: true }));
+  }, [enabled]);
+
+  return state;
+}

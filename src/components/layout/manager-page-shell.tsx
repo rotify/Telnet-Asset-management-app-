@@ -21,10 +21,7 @@ function navFor(type: ManagerType | null): NavItem[] {
   if (type === "equipment" || type === "vehicles")
     items.push({ label: "Maintenance", href: "/manager/maintenance", icon: "gauge", live: true });
   items.push({ label: "Approvals", href: "/manager/approvals", icon: "bell", live: true });
-  items.push(
-    { label: "My Profile", href: "/manager/profile", icon: "users", live: true },
-    { label: "Settings", href: "/manager/settings", icon: "settings", live: true }
-  );
+  items.push({ label: "My Profile", href: "/manager/profile", icon: "users", live: true });
   return items;
 }
 

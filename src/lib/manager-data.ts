@@ -16,7 +16,7 @@ export interface ManagedAssets {
 }
 
 // Loads only what this manager looks after.
-export function useManagedAssets(type: ManagerType | null): ManagedAssets {
+export function useManagedAssets(type: ManagerType | null, refreshKey = 0): ManagedAssets {
   const [state, setState] = useState<ManagedAssets>({
     loading: true,
     error: null,
@@ -45,7 +45,7 @@ export function useManagedAssets(type: ManagerType | null): ManagedAssets {
           error: err instanceof Error ? err.message : "Couldn't load assets.",
         }))
       );
-  }, [type]);
+  }, [type, refreshKey]);
 
   return state;
 }

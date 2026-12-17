@@ -1,56 +1,36 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  assignDriverRequest,
-  getDriverRequests,
-  getStaff,
-  reviewDriverRequest,
-} from "@/lib/api";
+import { getDriverRequests, reviewDriverRequest } from "@/lib/api";
+import { AssignDriverDialog } from "@/components/assign-driver-dialog";
 import { AdminPageShell } from "@/components/layout/admin-page-shell";
 import { StatusDot } from "@/components/status-dot";
 import { DataList } from "@/components/data-list";
 import { MenuItem, ThreeDotMenu } from "@/components/three-dot-menu";
 import { ViewToggleButton } from "@/components/view-toggle";
-import { isDriverStaff, useDriverUserIds } from "@/lib/drivers";
 import { DR_TONE, drLabel, fmtWhen, requestWindow } from "@/lib/driver-requests";
-import type { Staff } from "@/types/staff";
 import type { DriverRequest } from "@/types/workflow";
 
 const STATUSES = ["All", "requested", "approved", "assigned", "rejected"];
 
 export default function DriverRequestsPage() {
   const [requests, setRequests] = useState<DriverRequest[]>([]);
-  const [staff, setStaff] = useState<Staff[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [viewMode, setViewMode] = useState<"table" | "card">("table");
-  const driverIds = useDriverUserIds();
 
   const [assigning, setAssigning] = useState<DriverRequest | null>(null);
-  const [driverId, setDriverId] = useState("");
-  const [notes, setNotes] = useState("");
-  const [assignError, setAssignError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    Promise.all([getDriverRequests(), getStaff().catch(() => [] as Staff[])])
-      .then(([r, s]) => {
-        setRequests(r);
-        setStaff(s);
-      })
+    getDriverRequests()
+      .then(setRequests)
       .catch((err) =>
         setError(err instanceof Error ? err.message : "Couldn't load requests.")
       )
       .finally(() => setIsLoading(false));
   }, []);
-
-  const drivers = useMemo(
-    () => (driverIds ? staff.filter((s) => isDriverStaff(s, driverIds)) : []),
-    [staff, driverIds]
-  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -86,34 +66,8 @@ export default function DriverRequestsPage() {
     }
   }
 
-  async function openAssign(r: DriverRequest) {
+  function openAssign(r: DriverRequest) {
     setAssigning(r);
-    setDriverId("");
-    setNotes("");
-    setAssignError(null);
-  }
-
-  async function confirmAssign() {
-    if (!assigning) return;
-    if (!driverId) {
-      setAssignError("Choose a driver.");
-      return;
-    }
-    setSaving(true);
-    setAssignError(null);
-    try {
-      patch(
-        await assignDriverRequest(assigning.id, {
-          assigned_driver: Number(driverId),
-          notes: notes.trim() || undefined,
-        })
-      );
-      setAssigning(null);
-    } catch (err) {
-      setAssignError(err instanceof Error ? err.message : "Couldn't assign.");
-    } finally {
-      setSaving(false);
-    }
   }
 
   function actions(r: DriverRequest) {
@@ -141,9 +95,7 @@ export default function DriverRequestsPage() {
     );
   }
 
-  const select =
-    "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-telnet-primary focus:outline-none";
-
+  
   return (
     <AdminPageShell
       title="Driver Requests"
@@ -242,50 +194,14 @@ export default function DriverRequestsPage() {
       )}
 
       {assigning && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-[#121B3B]">Assign driver</h3>
-            <p className="mt-1 text-sm text-slate-500">
-              {assigning.requested_by_name}: {requestWindow(assigning)}
-            </p>
-            <div className="mt-4 space-y-3">
-              <select value={driverId} onChange={(e) => setDriverId(e.target.value)} className={select}>
-                <option value="">
-                  {drivers.length ? "Select a driver" : "No drivers found"}
-                </option>
-                {drivers.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.first_name} {d.last_name} ({d.staff_id})
-                  </option>
-                ))}
-              </select>
-              <input
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Notes (optional)"
-                className={select}
-              />
-            </div>
-            {assignError && <p className="mt-3 text-sm text-red-600">{assignError}</p>}
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setAssigning(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmAssign}
-                disabled={saving}
-                className="rounded-lg bg-telnet-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                {saving ? "Assigning…" : "Assign"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <AssignDriverDialog
+          request={assigning}
+          onClose={() => setAssigning(null)}
+          onAssigned={(u) => {
+            patch(u);
+            setAssigning(null);
+          }}
+        />
       )}
     </AdminPageShell>
   );

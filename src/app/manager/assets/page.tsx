@@ -1,11 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ManagerPageShell } from "@/components/layout/manager-page-shell";
 import { DataList } from "@/components/data-list";
 import { StatusDot } from "@/components/status-dot";
 import { ViewToggleButton } from "@/components/view-toggle";
+import { AssetActions } from "@/components/asset-actions";
+import { getStaff } from "@/lib/api";
+import { isDriverStaff, useDriverRoster } from "@/lib/drivers";
 import { managerLabel, useManagerContext } from "@/lib/manager";
+import type { Staff } from "@/types/staff";
 import { useManagedAssets } from "@/lib/manager-data";
 import {
   DOC_TONES,
@@ -29,7 +33,37 @@ function assignee(a: { assigned_staff?: unknown; assigned_user?: unknown }): str
 
 export default function ManagerAssetsPage() {
   const { type } = useManagerContext();
-  const data = useManagedAssets(type);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const data = useManagedAssets(type, refreshKey);
+  const [staff, setStaff] = useState<Staff[]>([]);
+  const roster = useDriverRoster(type === "vehicles");
+
+  useEffect(() => {
+    if (type === "vehicles") getStaff().then((s) => setStaff(s.filter((x) => x.is_active))).catch(() => setStaff([]));
+  }, [type]);
+
+  // Vehicles can only go to drivers; if the role list can't be read, offer
+  // every active staff member rather than nobody.
+  const driverOptions = useMemo(
+    () =>
+      (roster.ids ? staff.filter((s) => isDriverStaff(s, roster.ids!)) : roster.unavailable ? staff : []).map(
+        (s) => ({ id: s.id, name: `${s.first_name} ${s.last_name}`.trim() })
+      ),
+    [staff, roster]
+  );
+  const staffNames = useMemo(
+    () => new Map(staff.map((s) => [String(s.id), `${s.first_name} ${s.last_name}`.trim()])),
+    [staff]
+  );
+  const vehicleAssignee = (v: Vehicle) =>
+    (v.assigned_staff != null && staffNames.get(String(v.assigned_staff))) || assignee(v);
+  const vehicleActions = (v: Vehicle) => (
+    <AssetActions
+      assetId={v.asset}
+      staffOptions={driverOptions}
+      onChanged={() => setRefreshKey((k) => k + 1)}
+    />
+  );
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [viewMode, setViewMode] = useState<"table" | "card">("table");
@@ -157,7 +191,8 @@ export default function ManagerAssetsPage() {
                 <StatusDot label={expiryLabel(v.insurance_expiry)} tone={expiryTone(v.insurance_expiry)} />
               ),
             },
-            { header: "Assigned to", cell: (v) => <span className="text-slate-500">{assignee(v)}</span> },
+            { header: "Assigned to", cell: (v) => <span className="text-slate-500">{vehicleAssignee(v)}</span> },
+            { header: "Actions", cell: (v) => vehicleActions(v) },
           ]}
           renderCard={(v) => (
             <div>
@@ -166,9 +201,12 @@ export default function ManagerAssetsPage() {
                   <p className="font-semibold text-slate-800">{v.name}</p>
                   <p className="text-xs text-slate-500">{v.license_plate || "no plate"}</p>
                 </div>
-                <StatusDot label={prettyStatus(v.status)} tone={statusTone(v.status)} />
+                <div className="flex items-center gap-1">
+                  <StatusDot label={prettyStatus(v.status)} tone={statusTone(v.status)} />
+                  {vehicleActions(v)}
+                </div>
               </div>
-              <p className="mt-1 text-xs text-slate-500">{assignee(v)}</p>
+              <p className="mt-1 text-xs text-slate-500">{vehicleAssignee(v)}</p>
             </div>
           )}
         />

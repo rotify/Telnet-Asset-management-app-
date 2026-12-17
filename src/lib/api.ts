@@ -948,9 +948,19 @@ export function assignDriverRequest(
     payload
   );
 }
-export async function getAvailableVehicles(): Promise<AvailableVehicle[]> {
+// Vehicles free for the request's time window (when given).
+export async function getAvailableVehicles(window?: {
+  requested_start?: string | null;
+  requested_end?: string | null;
+}): Promise<AvailableVehicle[]> {
+  const q = new URLSearchParams();
+  if (window?.requested_start) q.set("requested_start", window.requested_start);
+  if (window?.requested_end) q.set("requested_end", window.requested_end);
+  const qs = q.toString();
   return asList<AvailableVehicle>(
-    await authedFetch("/api/remote/driver-requests/available-vehicles")
+    await authedFetch(
+      `/api/remote/driver-requests/available-vehicles${qs ? `?${qs}` : ""}`
+    )
   );
 }
 
