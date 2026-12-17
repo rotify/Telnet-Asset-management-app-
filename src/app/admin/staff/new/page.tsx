@@ -116,24 +116,31 @@ export default function AddStaffPage() {
       // The backend now creates the profile only (role, active and status
       // fields are rejected there); the login is assigned as a second step.
       const dob = /^\d{4}-(\d{2})-(\d{2})$/.exec(form.date_of_birth);
-      const created = await createStaffProfile({
-        employee_id: form.staff_id.trim(),
-        full_name: form.full_name.trim(),
-        email: form.email.trim(),
-        phone_number: form.phone_number || undefined,
-        date_of_birth: dob ? `${dob[1]}-${dob[2]}` : form.date_of_birth || undefined,
-        home_address: form.home_address || undefined,
-        department: form.department || undefined,
-        job_title: form.job_title || undefined,
-        employment_type: EMPLOYMENT_TYPE_VALUES[form.employment_type] ?? undefined,
-        date_joined: form.date_joined || undefined,
-        employment_status: form.status === "Active" ? "active" : undefined,
-        branch: form.work_location || undefined,
-        reporting_manager: form.reporting_manager ? Number(form.reporting_manager) : undefined,
-        supervisor: form.supervisor ? Number(form.supervisor) : undefined,
-        emergency_contact_name: form.emergency_contact_name || undefined,
-        emergency_contact_phone: form.emergency_contact_phone || undefined,
-      });
+      let created: Awaited<ReturnType<typeof createStaffProfile>>;
+      try {
+        created = await createStaffProfile({
+          employee_id: form.staff_id.trim(),
+          full_name: form.full_name.trim(),
+          email: form.email.trim(),
+          phone_number: form.phone_number || undefined,
+          date_of_birth: dob ? `${dob[1]}-${dob[2]}` : form.date_of_birth || undefined,
+          home_address: form.home_address || undefined,
+          department: form.department || undefined,
+          job_title: form.job_title || undefined,
+          employment_type: EMPLOYMENT_TYPE_VALUES[form.employment_type] ?? undefined,
+          date_joined: form.date_joined || undefined,
+          employment_status: form.status === "Active" ? "active" : undefined,
+          branch: form.work_location || undefined,
+          reporting_manager: form.reporting_manager ? Number(form.reporting_manager) : undefined,
+          supervisor: form.supervisor ? Number(form.supervisor) : undefined,
+          emergency_contact_name: form.emergency_contact_name || undefined,
+          emergency_contact_phone: form.emergency_contact_phone || undefined,
+        });
+      } catch (err) {
+        throw new Error(
+          `Creating the profile failed: ${err instanceof Error ? err.message : "unknown error"}`
+        );
+      }
       // Super admin assigns the login; the backend emails the temporary
       // password. The role is then set on the linked user.
       let userId: number | null = null;
