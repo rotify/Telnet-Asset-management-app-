@@ -36,6 +36,7 @@ const ROLE_VALUES: Record<string, string> = {
   "Vehicle Manager": "vehicle_manager",
   "Document Manager": "document_manager",
   Driver: "driver",
+  HR: "hr",
   Staff: "staff",
 };
 
@@ -284,6 +285,7 @@ export default function AddStaffPage() {
                   <option value="Equipment Manager">Equipment Manager</option>
                   <option value="Vehicle Manager">Vehicle Manager</option>
                   <option value="Document Manager">Document Manager</option>
+                  <option value="HR">HR</option>
                   <option value="Driver">Driver</option>
                   <option value="Staff">Staff</option>
                 </select>

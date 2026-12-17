@@ -6,6 +6,7 @@ import { getStoredToken, getStoredUsername, isSuperAdmin, storeRole } from "@/li
 import { AdminSidebar, type NavItem } from "@/components/layout/admin-sidebar";
 import { getPendingApprovals } from "@/lib/api";
 import { fetchRole, isManagerRole } from "@/lib/manager";
+import { isHrRole } from "@/lib/hr";
 import { AdminTopBar } from "@/components/layout/admin-topbar";
 
 const APPROVALS_ITEM: NavItem = {
@@ -60,6 +61,8 @@ export function StaffPageShell({
       if (role === "admin") {
         storeRole(role);
         router.replace("/admin/dashboard");
+      } else if (isHrRole(role)) {
+        router.replace("/hr");
       } else if (isManagerRole(role)) router.replace("/manager");
       else {
         setReady(true);

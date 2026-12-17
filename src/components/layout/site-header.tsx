@@ -34,7 +34,8 @@ export function SiteHeader() {
   const isAdminSection =
     (pathname?.startsWith("/admin") ||
       pathname?.startsWith("/dashboard") ||
-      pathname?.startsWith("/manager")) ??
+      pathname?.startsWith("/manager") ||
+      pathname?.startsWith("/hr")) ??
     false;
 
   useEffect(() => {

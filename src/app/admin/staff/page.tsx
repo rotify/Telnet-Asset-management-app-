@@ -15,6 +15,7 @@ import {
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
 import { AdminTopBar } from "@/components/layout/admin-topbar";
 import { AdminUsersSection } from "@/components/admin-users-section";
+import { LoginAccessSection } from "@/components/login-access-section";
 import { StatusDot } from "@/components/status-dot";
 import type { Staff } from "@/types/staff";
 import type { AdminUser } from "@/types/admin";
@@ -86,6 +87,13 @@ const ROLE_CARDS = [
     morePermissions: 2,
   },
   {
+    name: "HR",
+    members: 0,
+    description: "Manages employee profiles, leave approvals and offboarding.",
+    visiblePermissions: 1,
+    morePermissions: 2,
+  },
+  {
     name: "Driver",
     members: 10,
     description: "Views assigned vehicles, logs trips and reports faults.",
@@ -107,6 +115,7 @@ const ROLE_MATCH: Record<string, (u: AdminUser) => boolean> = {
   "Equipment Manager": (u) => u.role === "equipment_manager",
   "Vehicle Manager": (u) => u.role === "vehicle_manager",
   "Document Manager": (u) => u.role === "document_manager",
+  HR: (u) => /^hr/i.test(u.role ?? ""),
   Driver: (u) => u.role === "driver",
   Staff: (u) => u.role === "staff",
 };
@@ -117,6 +126,7 @@ const CARD_ROLE: Record<string, string> = {
   "Equipment Manager": "equipment_manager",
   "Vehicle Manager": "vehicle_manager",
   "Document Manager": "document_manager",
+  HR: "hr",
   Driver: "driver",
   Staff: "staff",
 };
@@ -177,7 +187,7 @@ export default function StaffPage() {
       .then((page) => setUsers(page.results))
       .catch(() => setUsers([]));
 
-    (["admin", "equipment_manager", "vehicle_manager", "document_manager", "driver", "staff"] as const).forEach((r) => {
+    (["admin", "equipment_manager", "vehicle_manager", "document_manager", "hr", "driver", "staff"] as const).forEach((r) => {
       getRolePermissions(r)
         .catch(() => defaultPermissions(r))
         .then((p) => setRolePerms((prev) => ({ ...prev, [r]: p })));
@@ -397,6 +407,7 @@ export default function StaffPage() {
           )}
 
           <AdminUsersSection key={importKey} search={search} />
+          <LoginAccessSection />
 
           <div className="mt-8 grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
             {ROLE_CARDS.map((role) => {

@@ -83,6 +83,7 @@ export function isSuperAdmin(username: string | null): boolean {
 }
 
 export function postLoginRedirectPath(username: string, role?: string | null): string {
+  if (role && /^hr/i.test(role)) return "/hr";
   return role === "admin" || isSuperAdmin(username) ? "/admin/dashboard" : "/dashboard";
 }
 

@@ -53,7 +53,7 @@ function extractErrorMessage(data: unknown, status: number): string {
   return `Request failed (${status}).`;
 }
 
-async function authedFetch<T>(path: string): Promise<T> {
+export async function authedFetch<T>(path: string): Promise<T> {
   const token = getStoredToken();
   if (!token) {
     throw new Error("You're not signed in.");
@@ -74,7 +74,7 @@ async function authedFetch<T>(path: string): Promise<T> {
   return data as T;
 }
 
-async function authedMutate<T>(
+export async function authedMutate<T>(
   path: string,
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   body?: unknown

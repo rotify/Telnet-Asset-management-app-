@@ -21,6 +21,7 @@ const ROLE_TONES: Record<string, StatusTone> = {
   equipment_manager: "orange",
   vehicle_manager: "orange",
   document_manager: "orange",
+  hr: "green",
   driver: "slate",
   staff: "navy",
 };

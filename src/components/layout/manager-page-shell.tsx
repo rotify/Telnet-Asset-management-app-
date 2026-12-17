@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getStoredToken } from "@/lib/auth";
 import { AdminSidebar, type NavItem } from "@/components/layout/admin-sidebar";
 import { AdminTopBar } from "@/components/layout/admin-topbar";
+import { isHrRole } from "@/lib/hr";
 import { isManagerRole, managerLabel, useManagerContext, type ManagerType } from "@/lib/manager";
 
 function navFor(type: ManagerType | null): NavItem[] {
@@ -56,6 +57,7 @@ export function ManagerPageShell({
     }
     if (ctx.loading) return;
     if (ctx.role === "admin") router.replace("/admin/dashboard");
+    else if (isHrRole(ctx.role)) router.replace("/hr");
     else if (ctx.role && !isManagerRole(ctx.role)) router.replace("/dashboard");
   }, [ctx.loading, ctx.role, router]);
 

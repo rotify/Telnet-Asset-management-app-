@@ -41,6 +41,7 @@ export const EDITOR_ROLES = [
   { value: "equipment_manager", label: "Equipment Manager", sub: "Equipment, maintenance and transfers", locked: false },
   { value: "vehicle_manager", label: "Vehicle Manager", sub: "Vehicles, maintenance and driver dispatch", locked: false },
   { value: "document_manager", label: "Document Manager", sub: "Company documents and expiries", locked: false },
+  { value: "hr", label: "HR", sub: "Employee profiles, leave and offboarding", locked: false },
   { value: "driver", label: "Driver", sub: "Assigned vehicles and driver requests", locked: false },
   { value: "staff", label: "Staff", sub: "Standard employee access", locked: false },
 ] as const;
