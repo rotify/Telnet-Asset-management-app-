@@ -5,7 +5,9 @@ import {
   createEquipmentTransfer,
   getEquipment,
   getEquipmentTransfers,
+  getStaff,
 } from "@/lib/api";
+import type { Staff } from "@/types/staff";
 import { AdminPageShell } from "@/components/layout/admin-page-shell";
 import { DataList, EmptyNote } from "@/components/data-list";
 import { ViewToggleButton } from "@/components/view-toggle";
@@ -22,6 +24,8 @@ const EMPTY = { equipment: "", destination: "", department: "", reason: "" };
 export default function TransfersPage() {
   const [transfers, setTransfers] = useState<EquipmentTransfer[]>([]);
   const [equipment, setEquipment] = useState<Equipment[]>([]);
+  const [people, setPeople] = useState<Staff[]>([]);
+  const [personId, setPersonId] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -36,10 +40,12 @@ export default function TransfersPage() {
     Promise.all([
       getEquipmentTransfers(),
       getEquipment().catch(() => [] as Equipment[]),
+      getStaff().catch(() => [] as Staff[]),
     ])
-      .then(([t, e]) => {
+      .then(([t, e, s]) => {
         setTransfers(t);
         setEquipment(e);
+        setPeople(s.filter((p) => p.is_active));
       })
       .catch((err) =>
         setError(err instanceof Error ? err.message : "Couldn't load transfers.")
@@ -90,6 +96,7 @@ export default function TransfersPage() {
       });
       setTransfers((prev) => [created, ...prev]);
       setForm(EMPTY);
+      setPersonId("");
       setShowForm(false);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Couldn't transfer.");
@@ -139,12 +146,26 @@ export default function TransfersPage() {
                 </option>
               ))}
             </select>
-            <input
+            <select
               className={input}
-              placeholder="Transferred to (person)"
-              value={form.destination}
-              onChange={(e) => setForm((f) => ({ ...f, destination: e.target.value }))}
-            />
+              value={personId}
+              onChange={(e) => {
+                const p = people.find((x) => String(x.id) === e.target.value);
+                setPersonId(e.target.value);
+                setForm((f) => ({
+                  ...f,
+                  destination: p ? `${p.first_name} ${p.last_name}`.trim() : "",
+                  department: p?.department ?? f.department,
+                }));
+              }}
+            >
+              <option value="">Transfer to…</option>
+              {people.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {`${p.first_name} ${p.last_name}`.trim()} · {p.staff_id}
+                </option>
+              ))}
+            </select>
             <input
               className={input}
               placeholder="Department"
