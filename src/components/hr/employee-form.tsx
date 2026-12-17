@@ -11,7 +11,12 @@ import {
 } from "@/lib/hr";
 import { ErrorNote, Field, inputClasses } from "@/components/hr/hr-ui";
 
-const DEPARTMENTS = ["Iteco", "Human Resources", "Finance", "Marketing", "ABS", "Softworks", "Admin", "Others"];
+const DEPARTMENTS = ["ABS", "ITECO", "SOFTWORKS", "HR", "MANAGEMENT"];
+const BRANCHES = [
+  { value: "LAGOS", label: "Lagos" },
+  { value: "ABUJA", label: "Abuja" },
+  { value: "PORT_HARCOURT", label: "Port Harcourt" },
+];
 const EMPLOYMENT_TYPES = [
   { value: "staff", label: "Full-time" },
   { value: "contractor", label: "Contractor" },
@@ -108,10 +113,9 @@ export function EmployeeForm({ existing }: { existing?: HrStaff }) {
     () => Array.from(new Set([...DEPARTMENTS, ...people.map((p) => p.department).filter(Boolean), form.department].filter(Boolean))),
     [people, form.department]
   );
-  const branches = useMemo(
-    () => Array.from(new Set(people.map((p) => p.branch).filter(Boolean))),
-    [people]
-  );
+  const branches = BRANCHES.some((b) => b.value === form.branch) || !form.branch
+    ? BRANCHES
+    : [...BRANCHES, { value: form.branch, label: form.branch }];
   const types = EMPLOYMENT_TYPES.some((t) => t.value === form.employment_type)
     ? EMPLOYMENT_TYPES
     : [...EMPLOYMENT_TYPES, { value: form.employment_type, label: form.employment_type }];
@@ -205,8 +209,10 @@ export function EmployeeForm({ existing }: { existing?: HrStaff }) {
         </Field>
         <Field label="Date joined" required><input type="date" className={inputClasses} {...bind("date_joined")} /></Field>
         <Field label="Region" required>
-          <input className={inputClasses} list="hr-branches" placeholder="e.g. Lagos HQ" {...bind("branch")} />
-          <datalist id="hr-branches">{branches.map((b) => <option key={b} value={b} />)}</datalist>
+          <select className={inputClasses} {...bind("branch")}>
+            <option value="">Select region</option>
+            {branches.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
+          </select>
         </Field>
         <Field label="Employment status">
           <select className={inputClasses} {...bind("employment_status")}>

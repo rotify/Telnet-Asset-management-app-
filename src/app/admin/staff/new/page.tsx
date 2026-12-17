@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getStoredToken, getStoredUsername, isSuperAdmin } from "@/lib/auth";
-import { createAdminStaff, getStaff, updateAdminUser } from "@/lib/api";
+import { getStaff, updateAdminUser } from "@/lib/api";
+import { assignLogin, createStaffProfile } from "@/lib/hr";
 import type { Staff } from "@/types/staff";
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
 import { AdminTopBar } from "@/components/layout/admin-topbar";
@@ -38,6 +39,12 @@ const ROLE_VALUES: Record<string, string> = {
   Driver: "driver",
   HR: "hr",
   Staff: "staff",
+};
+
+// Backend employment_type values for the form choices.
+const EMPLOYMENT_TYPE_VALUES: Record<string, string> = {
+  "Full-time": "staff",
+  Contract: "contractor",
 };
 
 const EMPTY = {
@@ -106,38 +113,46 @@ export default function AddStaffPage() {
     try {
       const [first_name, ...rest] = form.full_name.trim().split(/\s+/);
       const last_name = rest.join(" ") || first_name;
-      const created = await createAdminStaff({
-        first_name,
-        last_name,
-        staff_id: form.staff_id || undefined,
-        email: form.email || undefined,
-        department: form.department || undefined,
-        branch: form.work_location || undefined,
-        is_active: true,
+      // The backend now creates the profile only (role, active and status
+      // fields are rejected there); the login is assigned as a second step.
+      const dob = /^\d{4}-(\d{2})-(\d{2})$/.exec(form.date_of_birth);
+      const created = await createStaffProfile({
+        employee_id: form.staff_id.trim(),
+        full_name: form.full_name.trim(),
+        email: form.email.trim(),
         phone_number: form.phone_number || undefined,
-        date_of_birth: form.date_of_birth || undefined,
+        date_of_birth: dob ? `${dob[1]}-${dob[2]}` : form.date_of_birth || undefined,
         home_address: form.home_address || undefined,
+        department: form.department || undefined,
         job_title: form.job_title || undefined,
-        system_role: form.system_role || undefined,
-        role: ROLE_VALUES[form.system_role] || undefined,
-        employment_type: form.employment_type || undefined,
+        employment_type: EMPLOYMENT_TYPE_VALUES[form.employment_type] ?? undefined,
         date_joined: form.date_joined || undefined,
-        status: form.status || undefined,
+        employment_status: form.status === "Active" ? "active" : undefined,
+        branch: form.work_location || undefined,
         reporting_manager: form.reporting_manager ? Number(form.reporting_manager) : undefined,
         supervisor: form.supervisor ? Number(form.supervisor) : undefined,
-        work_location: form.work_location || undefined,
-        drivers_licence_number: form.drivers_licence_number || undefined,
-        licence_expiry: form.licence_expiry || undefined,
         emergency_contact_name: form.emergency_contact_name || undefined,
         emergency_contact_phone: form.emergency_contact_phone || undefined,
-        notes: form.notes || undefined,
       });
-      // The backend creates the login and emails a temporary password.
-      // Roles are set separately on the linked user.
+      // Super admin assigns the login; the backend emails the temporary
+      // password. The role is then set on the linked user.
+      let userId: number | null = null;
+      try {
+        const assigned = await assignLogin(created.id);
+        userId = typeof assigned.user === "number" ? assigned.user : null;
+      } catch (err) {
+        setError(
+          `Employee added, but the login couldn't be assigned (${
+            err instanceof Error ? err.message : "unknown error"
+          }). Assign it from Users & Roles → Login Access.`
+        );
+        setIsSaving(false);
+        return;
+      }
       const role = ROLE_VALUES[form.system_role];
-      if (role && typeof created?.user === "number") {
+      if (role && userId !== null) {
         try {
-          await updateAdminUser(created.user, { role });
+          await updateAdminUser(userId, { role });
         } catch {
           setError(
             "Employee added and login emailed, but the role couldn't be set. Set it from Users & Roles."

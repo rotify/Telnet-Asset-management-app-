@@ -1,8 +1,8 @@
 "use client";
 
+import { assignLogin, createStaffProfile } from "@/lib/hr";
 import { useRef, useState } from "react";
 import {
-  createAdminStaff,
   createDocument,
   createEquipment,
   createVehicle,
@@ -155,18 +155,25 @@ export function ExcelImport({
 
       await run("Staff", async (v) => {
         if (staffById.has(v.staff_id.toLowerCase())) return "skipped";
-        const created = await createAdminStaff({
-          staff_id: v.staff_id,
-          first_name: v.first_name,
-          last_name: v.last_name,
+        // Profile first, then the login (the backend rejects role/login
+        // fields on create).
+        const profile = await createStaffProfile({
+          employee_id: v.staff_id,
+          full_name: `${v.first_name} ${v.last_name}`.trim(),
           email: v.email,
           department: v.department || undefined,
           branch: v.branch || undefined,
-          is_active: true,
         });
-        if (v.role && v.role !== "staff" && typeof created?.user === "number") {
+        let userId: number | null = null;
+        try {
+          const assigned = await assignLogin(profile.id);
+          userId = typeof assigned.user === "number" ? assigned.user : null;
+        } catch {
+          throw new Error("Profile created, but the login couldn't be assigned");
+        }
+        if (v.role && v.role !== "staff" && userId !== null) {
           try {
-            await updateAdminUser(created.user, { role: v.role });
+            await updateAdminUser(userId, { role: v.role });
           } catch {
             throw new Error(`Created, but the role "${v.role}" couldn't be set`);
           }
