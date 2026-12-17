@@ -21,8 +21,11 @@ export interface EquipmentTransfer {
   id: number;
   equipment: number;
   equipment_name?: string | null;
-  destination: string;
-  department: string | null;
+  // The backend records who the item went to and their department.
+  transferred_to?: string | null;
+  transferred_to_department?: string | null;
+  destination?: string | null; // older field names
+  department?: string | null;
   reason: string | null;
   created_at?: string | null;
   [key: string]: unknown;
@@ -30,8 +33,8 @@ export interface EquipmentTransfer {
 
 export interface EquipmentTransferPayload {
   equipment: number;
-  destination: string;
-  department?: string;
+  transferred_to: string;
+  transferred_to_department?: string;
   reason?: string;
 }
 

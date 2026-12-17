@@ -12,6 +12,11 @@ import { ViewToggleButton } from "@/components/view-toggle";
 import type { Equipment } from "@/types/asset";
 import type { EquipmentTransfer } from "@/types/workflow";
 
+const toWho = (t: { transferred_to?: string | null; destination?: string | null }) =>
+  t.transferred_to || t.destination || "";
+const deptOf = (t: { transferred_to_department?: string | null; department?: string | null }) =>
+  t.transferred_to_department || t.department || "";
+
 const EMPTY = { equipment: "", destination: "", department: "", reason: "" };
 
 export default function TransfersPage() {
@@ -56,7 +61,7 @@ export default function TransfersPage() {
         return false;
       return (
         !q ||
-        `${label(t)} ${t.destination} ${t.department ?? ""} ${t.reason ?? ""}`
+        `${label(t)} ${toWho(t)} ${deptOf(t)} ${t.reason ?? ""}`
           .toLowerCase()
           .includes(q)
       );
@@ -66,7 +71,7 @@ export default function TransfersPage() {
   async function handleCreate() {
     setFormError(null);
     if (!form.equipment || !form.destination.trim()) {
-      setFormError("Equipment and destination are required.");
+      setFormError("Equipment and who it is transferred to are required.");
       return;
     }
     if (
@@ -79,8 +84,8 @@ export default function TransfersPage() {
     try {
       const created = await createEquipmentTransfer({
         equipment: Number(form.equipment),
-        destination: form.destination.trim(),
-        department: form.department.trim() || undefined,
+        transferred_to: form.destination.trim(),
+        transferred_to_department: form.department.trim() || undefined,
         reason: form.reason.trim() || undefined,
       });
       setTransfers((prev) => [created, ...prev]);
@@ -136,7 +141,7 @@ export default function TransfersPage() {
             </select>
             <input
               className={input}
-              placeholder="Destination"
+              placeholder="Transferred to (person)"
               value={form.destination}
               onChange={(e) => setForm((f) => ({ ...f, destination: e.target.value }))}
             />
@@ -206,8 +211,8 @@ export default function TransfersPage() {
           viewMode={viewMode}
           columns={[
             { header: "Equipment", cell: (t) => <span className="font-semibold text-slate-800">{label(t)}</span> },
-            { header: "Destination", cell: (t) => t.destination },
-            { header: "Department", cell: (t) => t.department || "—" },
+            { header: "Transferred to", cell: (t) => toWho(t) || "—" },
+            { header: "Department", cell: (t) => deptOf(t) || "—" },
             { header: "Reason", cell: (t) => t.reason || "—" },
             { header: "Date", cell: (t) => (t.created_at ? new Date(t.created_at).toLocaleDateString("en-GB") : "—") },
           ]}
@@ -216,12 +221,12 @@ export default function TransfersPage() {
               <p className="font-semibold text-slate-800">{label(t)}</p>
               <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1.5 text-xs">
                 <div>
-                  <p className="text-slate-400">Destination</p>
-                  <p className="text-slate-700">{t.destination}</p>
+                  <p className="text-slate-400">Transferred to</p>
+                  <p className="text-slate-700">{toWho(t) || "—"}</p>
                 </div>
                 <div>
                   <p className="text-slate-400">Department</p>
-                  <p className="text-slate-700">{t.department || "—"}</p>
+                  <p className="text-slate-700">{deptOf(t) || "—"}</p>
                 </div>
                 <div className="col-span-2">
                   <p className="text-slate-400">Reason</p>
