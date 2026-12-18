@@ -13,6 +13,7 @@ import {
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
 import { AdminTopBar } from "@/components/layout/admin-topbar";
 import { MaintenanceQueues } from "@/components/maintenance-queues";
+import { VehicleMaintenanceCard } from "@/components/vehicle-maintenance-card";
 import { StatusDot, type StatusTone } from "@/components/status-dot";
 import { ThreeDotMenu, MenuItem } from "@/components/three-dot-menu";
 import { ViewToggleButton } from "@/components/view-toggle";
@@ -488,6 +489,8 @@ export default function MaintenancePage() {
           </div>
 
           <MaintenanceQueues statusFilter={statusFilter} search={search} />
+
+          <VehicleMaintenanceCard statusFilter={statusFilter} search={search} />
 
           {error && (
             <div className="mt-6 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

@@ -16,6 +16,7 @@ import { DataList } from "@/components/data-list";
 import { StatusDot, type StatusTone } from "@/components/status-dot";
 import { useManagerContext } from "@/lib/manager";
 import { daysUntil, fmtDate } from "@/lib/staff-helpers";
+import { downloadCsv } from "@/lib/csv";
 
 interface Row {
   id: number;
@@ -129,7 +130,9 @@ export default function ManagerMaintenancePage() {
         list.map((x) => (x.id === r.id ? { ...x, done: updated.maintenance_date ?? today } : x))
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't mark it as done.");
+      setError(
+        `Couldn't mark it as done: ${err instanceof Error ? err.message : "unknown error"} The server rejected the update.`
+      );
     }
   }
 
@@ -178,6 +181,21 @@ export default function ManagerMaintenancePage() {
       search={search}
       onSearchChange={setSearch}
       searchPlaceholder="Search maintenance…"
+      actions={
+        <button
+          type="button"
+          onClick={() =>
+            downloadCsv(`${isVehicles ? "vehicle" : "equipment"}-maintenance.csv`, [
+              [isVehicles ? "Vehicle" : "Equipment", "Work", "Due", "Done", "Cost", "Status"],
+              ...shown.map((r) => [r.asset, r.description, r.due ?? "", r.done ?? "", r.cost ?? "", state(r).label]),
+            ])
+          }
+          disabled={shown.length === 0}
+          className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          Export
+        </button>
+      }
     >
       <div className="mt-6 rounded-xl bg-white p-4 shadow-[0_1px_2px_rgba(16,24,64,0.06)]">
         <h2 className="text-sm font-semibold text-[#121B3B]">Log maintenance record</h2>
