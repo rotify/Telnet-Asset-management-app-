@@ -8,6 +8,8 @@ import {
   getEquipmentMaintenance,
   getVehicleMaintenance,
   getVehicles,
+  updateEquipmentMaintenance,
+  updateVehicleMaintenance,
 } from "@/lib/api";
 import { ManagerPageShell } from "@/components/layout/manager-page-shell";
 import { DataList } from "@/components/data-list";
@@ -22,6 +24,7 @@ interface Row {
   due: string | null;
   done: string | null;
   cost: string | null;
+  assetId: number;
 }
 
 const inputClasses =
@@ -44,7 +47,7 @@ export default function ManagerMaintenancePage() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const [form, setForm] = useState({ asset: "", description: "", due: "", cost: "" });
+  const [form, setForm] = useState({ asset: "", description: "", due: "", done: "", cost: "" });
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -67,6 +70,7 @@ export default function ManagerMaintenancePage() {
             due: r.due_date,
             done: r.maintenance_date,
             cost: r.cost,
+            assetId: r.equipment,
           }))
         );
       } else {
@@ -80,6 +84,7 @@ export default function ManagerMaintenancePage() {
             due: r.due_date ?? null,
             done: r.maintenance_date ?? null,
             cost: r.cost,
+            assetId: r.vehicle,
           }))
         );
       }
@@ -99,6 +104,26 @@ export default function ManagerMaintenancePage() {
   );
   const dueCount = rows.filter((r) => ["Overdue", "Due soon"].includes(state(r).label)).length;
 
+  async function markDone(r: Row) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (!window.confirm(`Mark "${r.description}" as done today (${fmtDate(today)})?`)) return;
+    setError(null);
+    try {
+      if (isVehicles) await updateVehicleMaintenance(r.id, { maintenance_date: today });
+      else
+        await updateEquipmentMaintenance(r.id, {
+          equipment: r.assetId,
+          description: r.description,
+          due_date: r.due ?? today,
+          cost: r.cost ?? undefined,
+          maintenance_date: today,
+        });
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't mark it as done.");
+    }
+  }
+
   async function submit() {
     setFormError(null);
     if (!form.asset || !form.description.trim() || (!isVehicles && !form.due)) {
@@ -117,16 +142,18 @@ export default function ManagerMaintenancePage() {
           description: form.description.trim(),
           cost: form.cost || undefined,
           due_date: form.due || undefined,
+          maintenance_date: form.done || undefined,
         });
       } else {
         await createEquipmentMaintenance({
           equipment: Number(form.asset),
           description: form.description.trim(),
           due_date: form.due,
+          maintenance_date: form.done || undefined,
           cost: form.cost || undefined,
         });
       }
-      setForm({ asset: "", description: "", due: "", cost: "" });
+      setForm({ asset: "", description: "", due: "", done: "", cost: "" });
       setReloadKey((k) => k + 1);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Couldn't save the record.");
@@ -146,32 +173,53 @@ export default function ManagerMaintenancePage() {
       <div className="mt-6 rounded-xl bg-white p-4 shadow-[0_1px_2px_rgba(16,24,64,0.06)]">
         <h2 className="text-sm font-semibold text-[#121B3B]">Log maintenance record</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <select value={form.asset} onChange={(e) => setForm((f) => ({ ...f, asset: e.target.value }))} className={inputClasses}>
-            <option value="">{isVehicles ? "Select vehicle" : "Select equipment"}</option>
-            {assets.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-          <input
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            placeholder="What needs doing?"
-            className={`${inputClasses} sm:col-span-2`}
-          />
-          <input
-            type="date"
-            value={form.due}
-            onChange={(e) => setForm((f) => ({ ...f, due: e.target.value }))}
-            className={inputClasses}
-          />
-          <input
-            value={form.cost}
-            onChange={(e) => setForm((f) => ({ ...f, cost: e.target.value }))}
-            placeholder="Cost (optional)"
-            className={inputClasses}
-          />
+          <label className="block text-xs font-medium text-[#121B3B]">
+            {isVehicles ? "Vehicle" : "Equipment"}
+            <select value={form.asset} onChange={(e) => setForm((f) => ({ ...f, asset: e.target.value }))} className={`${inputClasses} mt-1`}>
+              <option value="">{isVehicles ? "Select vehicle" : "Select equipment"}</option>
+              {assets.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-xs font-medium text-[#121B3B] sm:col-span-2">
+            Work to be done
+            <input
+              value={form.description}
+              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+              placeholder="What needs doing?"
+              className={`${inputClasses} mt-1`}
+            />
+          </label>
+          <label className="block text-xs font-medium text-[#121B3B]">
+            Due date{isVehicles ? " (optional)" : ""}
+            <input
+              type="date"
+              value={form.due}
+              onChange={(e) => setForm((f) => ({ ...f, due: e.target.value }))}
+              className={`${inputClasses} mt-1`}
+            />
+          </label>
+          <label className="block text-xs font-medium text-[#121B3B]">
+            Date done (optional)
+            <input
+              type="date"
+              value={form.done}
+              onChange={(e) => setForm((f) => ({ ...f, done: e.target.value }))}
+              className={`${inputClasses} mt-1`}
+            />
+          </label>
+          <label className="block text-xs font-medium text-[#121B3B]">
+            Cost (optional)
+            <input
+              value={form.cost}
+              onChange={(e) => setForm((f) => ({ ...f, cost: e.target.value }))}
+              placeholder="e.g. 150000"
+              className={`${inputClasses} mt-1`}
+            />
+          </label>
         </div>
         {formError && <p className="mt-2 text-sm text-red-600">{formError}</p>}
         <button
@@ -208,6 +256,21 @@ export default function ManagerMaintenancePage() {
             { header: "Done", cell: (r) => <span className="text-slate-500">{fmtDate(r.done)}</span> },
             { header: "Cost", cell: (r) => <span className="text-slate-500">{r.cost || "—"}</span> },
             { header: "Status", cell: (r) => <StatusDot label={state(r).label} tone={state(r).tone} /> },
+            {
+              header: "Actions",
+              cell: (r) =>
+                r.done ? (
+                  <span className="text-xs text-slate-400">—</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => markDone(r)}
+                    className="rounded-md border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Mark done
+                  </button>
+                ),
+            },
           ]}
           renderCard={(r) => (
             <div>
@@ -217,6 +280,11 @@ export default function ManagerMaintenancePage() {
               </div>
               <p className="mt-1 text-sm text-slate-600">{r.description}</p>
               <p className="mt-1 text-xs text-slate-500">Due {fmtDate(r.due)}</p>
+              {!r.done && (
+                <button type="button" onClick={() => markDone(r)} className="mt-2 text-xs font-semibold text-telnet-primary hover:underline">
+                  Mark done
+                </button>
+              )}
             </div>
           )}
         />

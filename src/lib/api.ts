@@ -373,6 +373,7 @@ export interface MaintenancePayload {
   equipment: number;
   description: string;
   due_date: string;
+  maintenance_date?: string; // when the work was done
   cost?: string;
   notes?: string;
 }

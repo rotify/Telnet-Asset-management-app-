@@ -15,6 +15,7 @@ export interface VehicleMaintenancePayload {
   cost?: string;
   notes?: string;
   due_date?: string;
+  maintenance_date?: string; // when the work was done
 }
 
 export interface EquipmentTransfer {
