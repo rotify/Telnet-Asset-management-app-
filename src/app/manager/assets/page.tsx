@@ -6,6 +6,7 @@ import { DataList } from "@/components/data-list";
 import { StatusDot } from "@/components/status-dot";
 import { ViewToggleButton } from "@/components/view-toggle";
 import { AssetActions } from "@/components/asset-actions";
+import { downloadCsv } from "@/lib/csv";
 import { getStaff } from "@/lib/api";
 import { isDriverStaff, useDriverRoster } from "@/lib/drivers";
 import { managerLabel, useManagerContext } from "@/lib/manager";
@@ -110,6 +111,33 @@ export default function ManagerAssetsPage() {
         ];
 
   const title = type ? managerLabel(type).replace(" Manager", "") : "Assets";
+
+  function exportCsv() {
+    if (type === "vehicles")
+      downloadCsv("vehicles.csv", [
+        ["Vehicle", "Plate", "Make", "Model", "Status", "Insurance expiry", "Assigned to"],
+        ...vehicles.map((v) => [
+          v.name, v.license_plate, v.make, v.model, prettyStatus(v.status),
+          v.insurance_expiry ?? "", vehicleAssignee(v),
+        ]),
+      ]);
+    else if (type === "equipment")
+      downloadCsv("equipment.csv", [
+        ["Name", "Category", "Serial", "Status", "Assigned to", "Location"],
+        ...equipment.map((e) => [
+          e.name, prettyStatus(e.equipment_type), e.serial_number ?? "",
+          prettyStatus(e.status), assignee(e), e.location ?? "",
+        ]),
+      ]);
+    else
+      downloadCsv("documents.csv", [
+        ["Name", "Type", "Number", "Expiry", "Status"],
+        ...documents.map((d) => [
+          d.name, prettyStatus(d.document_type), d.document_number ?? "",
+          d.expiry_date ?? "", docStatus(d.expiry_date),
+        ]),
+      ]);
+  }
   const shown = type === "equipment" ? equipment : type === "vehicles" ? vehicles : documents;
 
   return (
@@ -128,6 +156,14 @@ export default function ManagerAssetsPage() {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={shown.length === 0}
+            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            Export
+          </button>
           <ViewToggleButton
             viewMode={viewMode}
             onToggle={() => setViewMode((m) => (m === "table" ? "card" : "table"))}
