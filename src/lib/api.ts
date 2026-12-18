@@ -3,7 +3,6 @@ import type { Equipment, Vehicle } from "@/types/asset";
 import type { Staff } from "@/types/staff";
 import type { DocumentRecord } from "@/types/document";
 import type { AssetHistoryEntry, MaintenanceRecord } from "@/types/maintenance";
-import type { WorkOrder } from "@/types/work-order";
 import type {
   ApprovalRecord,
   AssetAssignmentRequest,
@@ -750,9 +749,6 @@ export function submitMaintenanceRequest(
   );
 }
 
-export function getEquipmentWorkOrders(): Promise<WorkOrder[]> {
-  return authedFetch<WorkOrder[]>("/api/equipment-work-orders");
-}
 
 // Admin API v1 (users / roles) -- proxied to the newer backend.
 export function getAdminUsers(pageSize = 100): Promise<Paginated<AdminUser>> {

@@ -12,7 +12,6 @@ import {
 } from "@/lib/api";
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
 import { AdminTopBar } from "@/components/layout/admin-topbar";
-import { WorkOrdersPanel } from "@/components/work-orders-panel";
 import { MaintenanceQueues } from "@/components/maintenance-queues";
 import { StatusDot, type StatusTone } from "@/components/status-dot";
 import { ThreeDotMenu, MenuItem } from "@/components/three-dot-menu";
@@ -489,8 +488,6 @@ export default function MaintenancePage() {
           </div>
 
           <MaintenanceQueues statusFilter={statusFilter} search={search} />
-
-          <WorkOrdersPanel />
 
           {error && (
             <div className="mt-6 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
