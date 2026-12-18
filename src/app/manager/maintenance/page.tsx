@@ -109,16 +109,25 @@ export default function ManagerMaintenancePage() {
     if (!window.confirm(`Mark "${r.description}" as done today (${fmtDate(today)})?`)) return;
     setError(null);
     try {
-      if (isVehicles) await updateVehicleMaintenance(r.id, { maintenance_date: today });
-      else
-        await updateEquipmentMaintenance(r.id, {
-          equipment: r.assetId,
-          description: r.description,
-          due_date: r.due ?? today,
-          cost: r.cost ?? undefined,
-          maintenance_date: today,
-        });
-      setReloadKey((k) => k + 1);
+      const updated = isVehicles
+        ? await updateVehicleMaintenance(r.id, { maintenance_date: today })
+        : await updateEquipmentMaintenance(r.id, {
+            equipment: r.assetId,
+            description: r.description,
+            due_date: r.due ?? today,
+            cost: r.cost ?? undefined,
+            maintenance_date: today,
+          });
+      if (!updated.maintenance_date) {
+        setError(
+          "The server accepted the update but didn't record a done date, so the status can't change. This needs a backend fix."
+        );
+        return;
+      }
+      // Show the new status straight away.
+      setRows((list) =>
+        list.map((x) => (x.id === r.id ? { ...x, done: updated.maintenance_date ?? today } : x))
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't mark it as done.");
     }
