@@ -32,7 +32,9 @@ export function LoginAccessSection() {
   async function act(s: HrStaff, kind: "assign" | "revoke") {
     const ok = window.confirm(
       kind === "assign"
-        ? `Assign a login to ${s.full_name}? Temporary credentials are emailed to ${s.email}.`
+        ? s.login_status === "active"
+          ? `Reset ${s.full_name}'s password? New temporary credentials are emailed to ${s.email}.`
+          : `Assign a login to ${s.full_name}? Temporary credentials are emailed to ${s.email}.`
         : `Revoke ${s.full_name}'s login? Their profile is kept.`
     );
     if (!ok) return;
@@ -46,7 +48,13 @@ export function LoginAccessSection() {
           .map((x) => (x.id === s.id ? { ...x, ...updated } : x))
           .filter((x) => filter === "all" || x.login_status === filter)
       );
-      setNote(kind === "assign" ? `Login assigned to ${s.full_name}.` : `Login revoked for ${s.full_name}.`);
+      setNote(
+        kind === "revoke"
+          ? `Login revoked for ${s.full_name}.`
+          : s.login_status === "active"
+          ? `New temporary password emailed to ${s.full_name}.`
+          : `Login assigned to ${s.full_name}.`
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Action failed.");
     } finally {
@@ -100,9 +108,14 @@ export function LoginAccessSection() {
                 <td className="px-4 py-3"><LoginBadge status={s.login_status} /></td>
                 <td className="px-4 py-3 text-right">
                   {s.login_status === "active" ? (
-                    <button type="button" disabled={busyId === s.id} onClick={() => act(s, "revoke")} className="rounded-md border border-red-200 px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60">
-                      Revoke login
-                    </button>
+                    <div className="flex justify-end gap-2">
+                      <button type="button" disabled={busyId === s.id} onClick={() => act(s, "assign")} className="rounded-md border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                        Reset password
+                      </button>
+                      <button type="button" disabled={busyId === s.id} onClick={() => act(s, "revoke")} className="rounded-md border border-red-200 px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60">
+                        Revoke login
+                      </button>
+                    </div>
                   ) : (
                     <button type="button" disabled={busyId === s.id} onClick={() => act(s, "assign")} className="rounded-md bg-telnet-primary px-3 py-1 text-xs font-semibold text-white hover:bg-telnet-primaryHover disabled:opacity-60">
                       {s.login_status === "revoked" ? "Reassign login" : "Assign login"}
