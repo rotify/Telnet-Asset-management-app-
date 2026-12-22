@@ -254,11 +254,17 @@ export function MaintenanceQueues({
                     {r.issue_description}
                   </p>
                   <p className="text-xs text-slate-400">
-                    {pick(r, ["submitted_by", "requested_by", "user"])}
+                    {r.submitted_by_name || pick(r, ["submitted_by", "requested_by", "user"])}
                     {r.created_at
                       ? ` · ${new Date(r.created_at).toLocaleString()}`
                       : ""}
                   </p>
+                  {r.status && (
+                    <p className="text-xs capitalize text-slate-500">
+                      Status: {r.status.replace(/_/g, " ")}
+                      {r.resolution_notes ? ` · ${r.resolution_notes}` : ""}
+                    </p>
+                  )}
                 </div>
                 {r.photo && (
                   <a

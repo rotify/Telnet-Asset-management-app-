@@ -136,6 +136,12 @@ export function ReportIssueView({
               <li key={r.id ?? i} className="py-3 text-sm">
                 <p className="font-medium text-[#121B3B]">{r.asset_description}</p>
                 <p className="text-slate-600">{r.issue_description}</p>
+                {r.status && (
+                  <p className="mt-0.5 text-xs capitalize text-slate-500">
+                    Status: {r.status.replace(/_/g, " ")}
+                    {r.resolution_notes ? ` · ${r.resolution_notes}` : ""}
+                  </p>
+                )}
                 {r.created_at && (
                   <p className="mt-0.5 text-xs text-slate-400">
                     {new Date(r.created_at).toLocaleDateString()}

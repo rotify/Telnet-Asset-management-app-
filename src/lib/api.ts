@@ -710,7 +710,11 @@ export interface MaintenanceRequest {
   asset_description?: string;
   issue_description?: string;
   submitted_by?: string | null;
+  submitted_by_name?: string | null;
+  status?: string | null;
+  resolution_notes?: string | null;
   created_at?: string | null;
+  updated_at?: string | null;
   photo?: string | null;
   [key: string]: unknown;
 }
