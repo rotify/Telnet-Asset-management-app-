@@ -40,7 +40,7 @@ export function MyAssetsView({
   const [isDriver, setIsDriver] = useState(false);
 
   useEffect(() => {
-    loadMyData()
+    loadMyData({ vehicles: showVehicles })
       .then((d) => {
       setVehicles(d.vehicles);
       setEquipment(d.equipment);
@@ -50,7 +50,9 @@ export function MyAssetsView({
           "We couldn't match your login to a staff profile, so no assets are shown. Ask an admin to link your account."
         );
       else if (d.errors.length)
-        setError(`Couldn't load your ${d.errors.join(", ")}.`);
+        setError(
+          `Couldn't load your ${d.errors.join(", ")}. Your role may not be allowed to read assets yet; if it keeps happening, ask the backend team.`
+        );
       })
       .catch((err) =>
         setError(err instanceof Error ? err.message : "Couldn't load your data.")

@@ -83,7 +83,7 @@ async function getIdentity() {
   };
 }
 
-export async function loadMyData(): Promise<MyData> {
+export async function loadMyData(opts: { vehicles?: boolean } = {}): Promise<MyData> {
   const errors: string[] = [];
   let identity: Awaited<ReturnType<typeof getIdentity>> | null = null;
   try {
@@ -93,7 +93,7 @@ export async function loadMyData(): Promise<MyData> {
   }
 
   const [v, e] = await Promise.allSettled([
-    withTimeout(getVehicles()),
+    opts.vehicles === false ? Promise.resolve([] as Vehicle[]) : withTimeout(getVehicles()),
     withTimeout(getEquipment()),
   ]);
   const vehicles = v.status === "fulfilled" ? v.value : [];
