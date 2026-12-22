@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getDriverRequests, reviewDriverRequest } from "@/lib/api";
-import { AssignDriverDialog } from "@/components/assign-driver-dialog";
 import { AdminPageShell } from "@/components/layout/admin-page-shell";
 import { StatusDot } from "@/components/status-dot";
 import { DataList } from "@/components/data-list";
@@ -21,7 +20,6 @@ export default function DriverRequestsPage() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [viewMode, setViewMode] = useState<"table" | "card">("table");
 
-  const [assigning, setAssigning] = useState<DriverRequest | null>(null);
 
   useEffect(() => {
     getDriverRequests()
@@ -66,14 +64,9 @@ export default function DriverRequestsPage() {
     }
   }
 
-  function openAssign(r: DriverRequest) {
-    setAssigning(r);
-  }
-
   function actions(r: DriverRequest) {
     const canReview = r.status === "requested";
-    const canAssign = r.status === "approved";
-    if (!canReview && !canAssign) return <span className="text-xs text-slate-400">—</span>;
+    if (!canReview) return <span className="text-xs text-slate-400">—</span>;
     return (
       <ThreeDotMenu>
         {(close) => (
@@ -85,9 +78,6 @@ export default function DriverRequestsPage() {
                   Reject
                 </MenuItem>
               </>
-            )}
-            {canAssign && (
-              <MenuItem onClick={() => { close(); openAssign(r); }}>Assign driver</MenuItem>
             )}
           </div>
         )}
@@ -193,16 +183,6 @@ export default function DriverRequestsPage() {
         />
       )}
 
-      {assigning && (
-        <AssignDriverDialog
-          request={assigning}
-          onClose={() => setAssigning(null)}
-          onAssigned={(u) => {
-            patch(u);
-            setAssigning(null);
-          }}
-        />
-      )}
     </AdminPageShell>
   );
 }

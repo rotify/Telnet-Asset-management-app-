@@ -340,6 +340,7 @@ export default function VehiclesPage() {
                         <td className="px-4 py-3">
                           <AssetActions
                             assetId={v.asset}
+                            allowAssign={false}
                             staffOptions={staffOptions}
                             onChanged={() => setRefreshKey((k) => k + 1)}
                             onEdit={() => router.push(`/admin/vehicles/${v.id}/edit`)}
@@ -438,6 +439,7 @@ export default function VehiclesPage() {
                     <div className="mt-2 flex items-center justify-end border-t border-slate-100 pt-2">
                       <AssetActions
                         assetId={v.asset}
+                        allowAssign={false}
                         staffOptions={staffOptions}
                         onChanged={() => setRefreshKey((k) => k + 1)}
                         onEdit={() => router.push(`/admin/vehicles/${v.id}/edit`)}

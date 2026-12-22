@@ -23,6 +23,8 @@ interface AssetActionsProps {
   onChanged?: () => void;
   onEdit?: () => void;
   onDelete?: () => Promise<void>;
+  // Hide Assign / Release (e.g. vehicles are only assigned by the vehicle manager).
+  allowAssign?: boolean;
   deleteConfirmLabel?: string;
 }
 
@@ -40,6 +42,7 @@ export function AssetActions({
   onChanged,
   onEdit,
   onDelete,
+  allowAssign = true,
   deleteConfirmLabel = "this record",
 }: AssetActionsProps) {
   const [mode, setMode] = useState<"menu" | "assigning" | "history">("menu");
@@ -269,17 +272,21 @@ export function AssetActions({
         return (
           <div>
             {onEdit && <MenuItem onClick={onEdit}>Edit</MenuItem>}
-            <MenuItem
-              onClick={() => {
-                setMode("assigning");
-                setError(null);
-              }}
-            >
-              Assign
-            </MenuItem>
-            <MenuItem onClick={() => handleRelease(close)} tone="danger">
-              {busy ? "Releasing…" : "Release"}
-            </MenuItem>
+            {allowAssign && (
+              <>
+                <MenuItem
+                  onClick={() => {
+                    setMode("assigning");
+                    setError(null);
+                  }}
+                >
+                  Assign
+                </MenuItem>
+                <MenuItem onClick={() => handleRelease(close)} tone="danger">
+                  {busy ? "Releasing…" : "Release"}
+                </MenuItem>
+              </>
+            )}
             {assetId != null && (
               <MenuItem onClick={handleShowHistory}>View History</MenuItem>
             )}
