@@ -8,5 +8,5 @@ function HrAssetsShell(props: AssetsShellProps) {
 }
 
 export default function HrAssetsPage() {
-  return <MyAssetsView Shell={HrAssetsShell} />;
+  return <MyAssetsView Shell={HrAssetsShell} showVehicles={false} />;
 }

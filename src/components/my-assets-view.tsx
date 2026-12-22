@@ -23,7 +23,14 @@ export interface AssetsShellProps {
 
 // Assets assigned to the signed-in person. Shared by the staff and HR
 // screens, each passing its own page frame.
-export function MyAssetsView({ Shell }: { Shell: React.ComponentType<AssetsShellProps> }) {
+export function MyAssetsView({
+  Shell,
+  showVehicles = true,
+}: {
+  Shell: React.ComponentType<AssetsShellProps>;
+  // Roles without vehicles (e.g. HR) only see equipment.
+  showVehicles?: boolean;
+}) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,7 +44,7 @@ export function MyAssetsView({ Shell }: { Shell: React.ComponentType<AssetsShell
       .then((d) => {
       setVehicles(d.vehicles);
       setEquipment(d.equipment);
-      setIsDriver(d.isDriver);
+      setIsDriver(d.isDriver && showVehicles);
       if (!d.linked)
         setError(
           "We couldn't match your login to a staff profile, so no assets are shown. Ask an admin to link your account."
