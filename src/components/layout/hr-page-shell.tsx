@@ -14,6 +14,7 @@ const HR_NAV: NavItem[] = [
   { label: "Staff", href: "/hr/staff", icon: "users", live: true },
   { label: "Leave Management", href: "/hr/leave", icon: "doc", live: true },
   { label: "Off Boarding", href: "/hr/offboarding", icon: "box", live: true },
+  { label: "My Assets", href: "/hr/assets", icon: "wrench", live: true },
 ];
 
 // Frame for the HR screens: sign-in gate, role check (other roles are sent
